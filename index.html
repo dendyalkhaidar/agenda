@@ -59,7 +59,7 @@ details summary{cursor:pointer;font-weight:600}
     <svg viewBox="0 0 96 96" role="img" aria-label="Logo Notepad Agenda"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34b27a"/><stop offset="1" stop-color="#125236"/></linearGradient></defs><rect width="96" height="96" rx="22" fill="url(#lg)"/><rect x="24" y="22" width="48" height="58" rx="8" fill="#fff"/><path d="M24 30a8 8 0 0 1 8-8h32a8 8 0 0 1 8 8v8H24z" fill="#f59e0b"/><g fill="#0f3d27"><rect x="33" y="15" width="5" height="14" rx="2.5"/><rect x="45.5" y="15" width="5" height="14" rx="2.5"/><rect x="58" y="15" width="5" height="14" rx="2.5"/></g><g fill="none" stroke="#1f7a4d" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M31 50l3.5 3.5L41 46"/><path d="M31 62l3.5 3.5L41 58"/></g><g fill="#cfd8d2"><rect x="46" y="48" width="19" height="4.5" rx="2.25"/><rect x="46" y="60" width="14" height="4.5" rx="2.25"/><rect x="46" y="72" width="17" height="4.5" rx="2.25"/></g><circle cx="35" cy="74" r="4" fill="#f59e0b"/></svg>
     <div><h1>Notepad Agenda Penting</h1><div class="tg">Catat · Backup · Bagikan</div></div>
   </div>
-  <p class="sub">Tersimpan otomatis di perangkat ini. Backup ke memori atau kirim via WhatsApp.</p>
+  <p class="sub">Tersimpan otomatis di perangkat ini. Backup jadi file, simpan ke memori atau kirim via WhatsApp.</p>
 
   <div class="card">
     <input id="ti" placeholder="Judul agenda" maxlength="120">
@@ -71,22 +71,18 @@ details summary{cursor:pointer;font-weight:600}
 
   <div class="card">
     <div class="tools">
-      <button id="bk">💾 Backup ke memori</button>
-      <button id="wa">🟢 Kirim ke WhatsApp</button>
-      <button id="imp">📥 Impor dari file</button>
-      <button id="cp">📋 Salin backup</button>
+      <button id="bk">💾 Simpan file backup</button>
+      <button id="wa">🟢 Kirim file ke WhatsApp</button>
+      <button id="imp" class="p" style="grid-column:1/-1">📥 Muat backup dari file</button>
     </div>
-    <input type="file" id="file" accept=".txt,.json,text/plain,application/json" hidden>
-    <details style="margin-top:10px"><summary>Impor dari teks yang ditempel</summary>
-      <textarea id="paste" placeholder="Tempel isi backup dari WhatsApp di sini" style="margin-top:8px"></textarea>
-      <button id="doPaste">Impor teks</button>
-    </details>
+    <input type="file" id="file" hidden>
+    <div class="m" style="margin-top:8px">Backup berupa <b>file</b> (.json). Untuk memuat kembali, tekan <b>Muat backup dari file</b> lalu pilih file backup tersebut.</div>
   </div>
 
   <div class="card">
-    <div class="t" style="margin-bottom:6px">🟢 Kirim backup ke nomor WhatsApp</div>
+    <div class="t" style="margin-bottom:6px">🟢 Kirim file backup ke nomor WhatsApp</div>
     <input id="num" type="tel" inputmode="tel" placeholder="Nomor WA, contoh 081234567890 atau 6281234567890">
-    <button class="p" id="sendNum" style="width:100%">Kirim ke nomor ini</button>
+    <button class="p" id="sendNum" style="width:100%">Siapkan kirim ke nomor ini</button>
     <div id="chips" class="chips"></div>
     <div id="waStat" class="m" style="margin-top:8px"></div>
     <div class="m">Nomor 08… otomatis jadi +62. Untuk nomor luar negeri, tulis lengkap dengan kode negara.</div>
@@ -153,27 +149,29 @@ $('clr').onclick=e=>{
   items=[];save();render();clrArm=false;e.target.textContent='Hapus semua';toast('Semua agenda dihapus');
 };
 
-/* Backup */
+/* Backup (berupa file) */
 const stamp=()=>new Date().toISOString().slice(0,16).replace(/[-:T]/g,'').replace(/^(\d{8})/,'$1-');
 const payload=()=>JSON.stringify({app:'agenda-notepad',v:1,exported:new Date().toISOString(),items},null,1);
-const fname=()=>'backup-agenda-'+stamp()+'.txt';
+const fname=()=>'backup-agenda-'+stamp()+'.json';
 async function saveFile(){
   if(!items.length){toast('Belum ada agenda untuk di-backup');return false}
-  if(!dl){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([payload()],{type:'text/plain'}));a.download=fname();document.body.appendChild(a);a.click();a.remove();return true}
+  if(!dl){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([payload()],{type:'application/json'}));a.download=fname();document.body.appendChild(a);a.click();a.remove();return true}
   try{await dl.save({filename:fname(),data:payload()});return true}
   catch(e){if(e&&e.code!=='declined')toast('Gagal menyimpan file');return false}
 }
-$('bk').onclick=async()=>{if(await saveFile())toast('Backup tersimpan ke memori')};
+// Bagikan sebagai file lewat menu bagikan HP. Hasil: true=terkirim, false=dibatalkan, null=tidak didukung
+async function shareFile(){
+  try{
+    const f=new File([payload()],fname(),{type:'application/json'});
+    if(!(navigator.canShare&&navigator.canShare({files:[f]})))return null;
+    await navigator.share({files:[f],title:'Backup Agenda'});return true;
+  }catch(e){return(e&&e.name==='AbortError')?false:null}
+}
+$('bk').onclick=async()=>{if(await saveFile())toast('File backup tersimpan')};
 $('wa').onclick=async()=>{
-  // Di iPhone/HP, jendela simpan/bagikan menyediakan pilihan WhatsApp.
-  if(await saveFile()){toast('Pilih WhatsApp saat menu bagikan muncul, atau kirim file tadi lewat WA');return}
-  const txt='AGENDA-BACKUP\n'+payload();
-  if(items.length&&encodeURIComponent(txt).length<6000)window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank');
-};
-$('cp').onclick=async()=>{
-  if(!items.length){toast('Belum ada agenda');return}
-  try{await navigator.clipboard.writeText('AGENDA-BACKUP\n'+payload());toast('Backup disalin, tempel ke WhatsApp')}
-  catch(e){$('paste').value='AGENDA-BACKUP\n'+payload();document.querySelector('details').open=true;$('paste').select();toast('Salin manual teks di kolom impor')}
+  if(!items.length){toast('Belum ada agenda untuk di-backup');return}
+  if(!dl){const r=await shareFile();if(r!==null)return}
+  if(await saveFile())toast('File backup tersimpan. Pilih WhatsApp saat menu bagikan muncul, atau lampirkan file tadi di chat WA');
 };
 
 /* Kirim ke nomor WA */
@@ -199,13 +197,10 @@ $('sendNum').onclick=async()=>{
   try{localStorage.setItem(NK,JSON.stringify(nums))}catch(e){}
   renderChips();
   const st=$('waStat');st.textContent='';
-  const txt='AGENDA-BACKUP\n'+JSON.stringify({app:'agenda-notepad',v:1,exported:new Date().toISOString(),items});
-  const url='https://wa.me/'+n+'?text='+encodeURIComponent(txt);
-  if(url.length<=4500){window.open(url,'_blank');st.textContent='Membuka WhatsApp ke +'+n+'… tekan kirim di WA.';return}
-  // Data terlalu panjang untuk teks: simpan file, lalu buka chat kosong untuk melampirkan file
+  // Simpan file backup, lalu buka chat ke nomor tsb untuk melampirkan file
   const ok=await saveFile();
   const a=document.createElement('a');a.href='https://wa.me/'+n;a.target='_blank';a.rel='noopener';a.textContent='Buka chat +'+n;
-  st.textContent=(ok?'Data terlalu panjang untuk teks, file backup sudah disimpan. ':'Data terlalu panjang untuk teks. ')+'Lampirkan file backup secara manual: ';
+  st.textContent=(ok?'File backup sudah disimpan. ':'')+'Di WhatsApp, tekan ikon lampiran (📎) → Dokumen, lalu pilih file backup. ';
   st.appendChild(a);
 };
 renderChips();
@@ -223,8 +218,8 @@ function importText(t){
       const i=items.find(x=>x.id===n.id);
       if(!i){items.push(n);add++}else if(n.upd>(i.upd||0)){Object.assign(i,n);upd++}
     }
-    save();render();toast(`Impor berhasil: ${add} baru, ${upd} diperbarui`);return true;
-  }catch(e){toast('File/teks bukan backup agenda yang valid');return false}
+    save();render();toast(`Backup dimuat: ${add} baru, ${upd} diperbarui`);return true;
+  }catch(e){toast('File ini bukan file backup agenda yang valid');return false}
 }
 $('imp').onclick=()=>$('file').click();
 $('file').onchange=async e=>{
@@ -232,7 +227,6 @@ $('file').onchange=async e=>{
   try{importText(await f.text())}catch(err){toast('Gagal membaca file')}
   e.target.value='';
 };
-$('doPaste').onclick=()=>{if(importText($('paste').value))$('paste').value=''};
 
 /* GitHub */
 const GK='agenda-gh';
