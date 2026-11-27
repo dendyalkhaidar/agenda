@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Notepad Agenda Penting</title>
+<style>
+:root{--bg:#f6f4ef;--card:#fff;--tx:#1d1d1b;--mut:#6b6a65;--line:#e4e1d8;--ac:#1f7a4d;--acx:#fff;--warn:#d97706;--red:#c62828;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141412;--card:#1f1f1c;--tx:#f1efe8;--mut:#a09f98;--line:#33332f;--ac:#3ecf8e;--acx:#06210f;--warn:#f59e0b;--red:#ef5350;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#141412;--card:#1f1f1c;--tx:#f1efe8;--mut:#a09f98;--line:#33332f;--ac:#3ecf8e;--acx:#06210f;--warn:#f59e0b;--red:#ef5350;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:640px;margin:0 auto;padding:16px 14px 90px}
+h1{font-size:1.35rem;margin:4px 0 2px}
+.sub{color:var(--mut);font-size:.85rem;margin:0 0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px}
+input,textarea,select{width:100%;font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px}
+textarea{min-height:80px;resize:vertical}
+.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}
+button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--tx);border-radius:10px;padding:10px 12px;cursor:pointer}
+button.p{background:var(--ac);color:var(--acx);border-color:var(--ac);font-weight:600}
+button.d{color:var(--red)}
+button.s{padding:6px 10px;font-size:.85rem}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tools button{font-size:.9rem}
+.item{display:flex;gap:10px;align-items:flex-start}
+.item input[type=checkbox]{width:22px;height:22px;margin:3px 0 0;flex:none}
+.item .b{flex:1;min-width:0}
+.t{font-weight:600;word-break:break-word}
+.done .t,.done .n{text-decoration:line-through;color:var(--mut)}
+.m{font-size:.8rem;color:var(--mut);margin:2px 0}
+.n{white-space:pre-wrap;word-break:break-word;font-size:.92rem;margin:4px 0}
+.tag{display:inline-block;font-size:.72rem;padding:1px 8px;border-radius:99px;border:1px solid var(--line);margin-left:6px}
+.tag.Penting{color:var(--warn);border-color:var(--warn)}.tag.Mendesak{color:var(--red);border-color:var(--red)}
+.acts{display:flex;gap:6px;margin-top:6px}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:10px 16px;border-radius:99px;font-size:.88rem;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90%;text-align:center}
+#toast.on{opacity:1}
+details summary{cursor:pointer;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{font-size:.8rem;padding:4px 10px;border-radius:99px}
+#waStat a{color:var(--ac);font-weight:600}
+.empty{text-align:center;color:var(--mut);padding:24px 0}
+</style>
+</head>
+<body>
+<main>
+  <h1>📒 Notepad Agenda Penting</h1>
+  <p class="sub">Tersimpan otomatis di perangkat ini. Backup ke memori atau kirim via WhatsApp.</p>
+
+  <div class="card">
+    <input id="ti" placeholder="Judul agenda" maxlength="120">
+    <div class="row"><input id="dt" type="date"><input id="tm" type="time"></div>
+    <select id="pr"><option>Biasa</option><option>Penting</option><option>Mendesak</option></select>
+    <textarea id="nt" placeholder="Catatan / detail (opsional)"></textarea>
+    <div class="row"><button class="p" id="add">Simpan agenda</button><button id="cancel" hidden>Batal edit</button></div>
+  </div>
+
+  <div class="card">
+    <div class="tools">
+      <button id="bk">💾 Backup ke memori</button>
+      <button id="wa">🟢 Kirim ke WhatsApp</button>
+      <button id="imp">📥 Impor dari file</button>
+      <button id="cp">📋 Salin backup</button>
+    </div>
+    <input type="file" id="file" accept=".txt,.json,text/plain,application/json" hidden>
+    <details style="margin-top:10px"><summary>Impor dari teks yang ditempel</summary>
+      <textarea id="paste" placeholder="Tempel isi backup dari WhatsApp di sini" style="margin-top:8px"></textarea>
+      <button id="doPaste">Impor teks</button>
+    </details>
+  </div>
+
+  <div class="card">
+    <div class="t" style="margin-bottom:6px">🟢 Kirim backup ke nomor WhatsApp</div>
+    <input id="num" type="tel" inputmode="tel" placeholder="Nomor WA, contoh 081234567890 atau 6281234567890">
+    <button class="p" id="sendNum" style="width:100%">Kirim ke nomor ini</button>
+    <div id="chips" class="chips"></div>
+    <div id="waStat" class="m" style="margin-top:8px"></div>
+    <div class="m">Nomor 08… otomatis jadi +62. Untuk nomor luar negeri, tulis lengkap dengan kode negara.</div>
+  </div>
+
+  <div class="card">
+    <details><summary>🐙 Backup ke GitHub</summary>
+      <p class="m">Simpan backup sebagai file di repo GitHub Anda. Disarankan repo <b>privat</b> khusus data. Token hanya tersimpan di browser ini.</p>
+      <input id="ghRepo" placeholder="Repo: username/nama-repo">
+      <div class="row"><input id="ghPath" placeholder="File: agenda-backup.json"><input id="ghBranch" placeholder="Branch: main"></div>
+      <input id="ghTok" type="password" placeholder="Token GitHub (Contents: read and write)" autocomplete="off">
+      <div class="row"><button class="p" id="ghPush">⬆ Kirim ke GitHub</button><button id="ghPull">⬇ Ambil dari GitHub</button></div>
+      <div id="ghStat" class="m" style="margin-top:8px"></div>
+    </details>
+  </div>
+
+  <input id="q" placeholder="🔍 Cari agenda…">
+  <div id="list"></div>
+  <div style="text-align:center;margin-top:14px"><button class="d s" id="clr">Hapus semua</button></div>
+</main>
+<div id="toast"></div>
+<script>
+const KEY='agenda-notepad-v1';
+let items=[],editId=null,dl=null,clrArm=false;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function load(){try{const v=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(v))items=v}catch(e){items=[]}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(items))}catch(e){toast('Gagal menyimpan otomatis, segera lakukan backup')}}
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2600)}
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+function fmt(d,t){if(!d)return t||'';let s=d;try{s=new Date(d+'T00:00:00').toLocaleDateString('id-ID',{weekday:'short',day:'numeric',month:'short',year:'numeric'})}catch(e){}return t?s+' · '+t:s}
+
+function render(){
+  const q=$('q').value.toLowerCase().trim();
+  const arr=items.filter(i=>!q||(i.title+' '+i.note).toLowerCase().includes(q))
+    .sort((a,b)=>(a.done-b.done)||((a.date||'9999')+(a.time||'')).localeCompare((b.date||'9999')+(b.time||'')));
+  $('list').innerHTML=arr.length?arr.map(i=>`<div class="card item ${i.done?'done':''}" data-id="${i.id}">
+    <input type="checkbox" data-a="chk" ${i.done?'checked':''} aria-label="Selesai">
+    <div class="b"><div class="t">${esc(i.title)}<span class="tag ${esc(i.pri)}">${esc(i.pri)}</span></div>
+    ${i.date||i.time?`<div class="m">🗓 ${esc(fmt(i.date,i.time))}</div>`:''}
+    ${i.note?`<div class="n">${esc(i.note)}</div>`:''}
+    <div class="acts"><button class="s" data-a="edit">Edit</button><button class="s d" data-a="del">Hapus</button></div></div></div>`).join('')
+    :`<div class="empty">${items.length?'Tidak ada hasil.':'Belum ada agenda. Tambahkan yang pertama di atas.'}</div>`;
+}
+function resetForm(){editId=null;['ti','dt','tm','nt'].forEach(k=>$(k).value='');$('pr').value='Biasa';$('add').textContent='Simpan agenda';$('cancel').hidden=true}
+
+$('add').onclick=()=>{
+  const title=$('ti').value.trim();if(!title){toast('Judul agenda wajib diisi');$('ti').focus();return}
+  const o={title,date:$('dt').value,time:$('tm').value,pri:$('pr').value,note:$('nt').value.trim(),upd:Date.now()};
+  if(editId){const i=items.find(x=>x.id===editId);if(i)Object.assign(i,o)}else items.push({id:uid(),done:false,...o});
+  save();resetForm();render();toast('Agenda tersimpan');
+};
+$('cancel').onclick=resetForm;
+$('q').oninput=render;
+$('list').onclick=e=>{
+  const a=e.target.dataset.a;if(!a)return;
+  const id=e.target.closest('.item').dataset.id,i=items.find(x=>x.id===id);if(!i)return;
+  if(a==='chk'){i.done=e.target.checked;i.upd=Date.now();save();render()}
+  if(a==='del'){if(e.target.dataset.arm){items=items.filter(x=>x.id!==id);save();render();toast('Dihapus')}else{e.target.dataset.arm=1;e.target.textContent='Yakin hapus?';setTimeout(()=>{if(e.target.isConnected){delete e.target.dataset.arm;e.target.textContent='Hapus'}},3000)}}
+  if(a==='edit'){editId=id;$('ti').value=i.title;$('dt').value=i.date||'';$('tm').value=i.time||'';$('pr').value=i.pri;$('nt').value=i.note||'';$('add').textContent='Perbarui agenda';$('cancel').hidden=false;scrollTo({top:0,behavior:'smooth'})}
+};
+$('clr').onclick=e=>{
+  if(!clrArm){clrArm=true;e.target.textContent='Tekan lagi untuk hapus SEMUA';setTimeout(()=>{clrArm=false;e.target.textContent='Hapus semua'},3000);return}
+  items=[];save();render();clrArm=false;e.target.textContent='Hapus semua';toast('Semua agenda dihapus');
+};
+
+/* Backup */
+const stamp=()=>new Date().toISOString().slice(0,16).replace(/[-:T]/g,'').replace(/^(\d{8})/,'$1-');
+const payload=()=>JSON.stringify({app:'agenda-notepad',v:1,exported:new Date().toISOString(),items},null,1);
+const fname=()=>'backup-agenda-'+stamp()+'.txt';
+async function saveFile(){
+  if(!items.length){toast('Belum ada agenda untuk di-backup');return false}
+  if(!dl){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([payload()],{type:'text/plain'}));a.download=fname();document.body.appendChild(a);a.click();a.remove();return true}
+  try{await dl.save({filename:fname(),data:payload()});return true}
+  catch(e){if(e&&e.code!=='declined')toast('Gagal menyimpan file');return false}
+}
+$('bk').onclick=async()=>{if(await saveFile())toast('Backup tersimpan ke memori')};
+$('wa').onclick=async()=>{
+  // Di iPhone/HP, jendela simpan/bagikan menyediakan pilihan WhatsApp.
+  if(await saveFile()){toast('Pilih WhatsApp saat menu bagikan muncul, atau kirim file tadi lewat WA');return}
+  const txt='AGENDA-BACKUP\n'+payload();
+  if(items.length&&encodeURIComponent(txt).length<6000)window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank');
+};
+$('cp').onclick=async()=>{
+  if(!items.length){toast('Belum ada agenda');return}
+  try{await navigator.clipboard.writeText('AGENDA-BACKUP\n'+payload());toast('Backup disalin, tempel ke WhatsApp')}
+  catch(e){$('paste').value='AGENDA-BACKUP\n'+payload();document.querySelector('details').open=true;$('paste').select();toast('Salin manual teks di kolom impor')}
+};
+
+/* Kirim ke nomor WA */
+const NK='agenda-wa-nums';
+let nums=[];
+try{const v=JSON.parse(localStorage.getItem(NK));if(Array.isArray(v))nums=v.slice(0,8)}catch(e){}
+function normNum(s){
+  let d=String(s).replace(/\D/g,'');
+  if(d.startsWith('00'))d=d.slice(2);
+  else if(d.startsWith('0'))d='62'+d.slice(1);
+  else if(d.startsWith('8'))d='62'+d;
+  return d.length>=8&&d.length<=15?d:'';
+}
+function renderChips(){
+  const c=$('chips');c.innerHTML='';
+  nums.forEach(n=>{const b=document.createElement('button');b.className='s chip';b.textContent='+'+n;b.onclick=()=>{$('num').value=n};c.appendChild(b)});
+}
+$('sendNum').onclick=async()=>{
+  const n=normNum($('num').value);
+  if(!n){toast('Nomor WA tidak valid');$('num').focus();return}
+  if(!items.length){toast('Belum ada agenda untuk dikirim');return}
+  nums=[n,...nums.filter(x=>x!==n)].slice(0,8);
+  try{localStorage.setItem(NK,JSON.stringify(nums))}catch(e){}
+  renderChips();
+  const st=$('waStat');st.textContent='';
+  const txt='AGENDA-BACKUP\n'+JSON.stringify({app:'agenda-notepad',v:1,exported:new Date().toISOString(),items});
+  const url='https://wa.me/'+n+'?text='+encodeURIComponent(txt);
+  if(url.length<=4500){window.open(url,'_blank');st.textContent='Membuka WhatsApp ke +'+n+'… tekan kirim di WA.';return}
+  // Data terlalu panjang untuk teks: simpan file, lalu buka chat kosong untuk melampirkan file
+  const ok=await saveFile();
+  const a=document.createElement('a');a.href='https://wa.me/'+n;a.target='_blank';a.rel='noopener';a.textContent='Buka chat +'+n;
+  st.textContent=(ok?'Data terlalu panjang untuk teks, file backup sudah disimpan. ':'Data terlalu panjang untuk teks. ')+'Lampirkan file backup secara manual: ';
+  st.appendChild(a);
+};
+renderChips();
+
+/* Impor */
+function importText(t){
+  try{
+    const s=t.indexOf('{');if(s<0)throw 0;
+    const o=JSON.parse(t.slice(s,t.lastIndexOf('}')+1));
+    if(!o||o.app!=='agenda-notepad'||!Array.isArray(o.items))throw 0;
+    let add=0,upd=0;
+    for(const r of o.items){
+      if(!r||typeof r.title!=='string'||!r.title)continue;
+      const n={id:String(r.id||uid()),title:r.title.slice(0,120),date:String(r.date||''),time:String(r.time||''),pri:['Biasa','Penting','Mendesak'].includes(r.pri)?r.pri:'Biasa',note:String(r.note||''),done:!!r.done,upd:+r.upd||0};
+      const i=items.find(x=>x.id===n.id);
+      if(!i){items.push(n);add++}else if(n.upd>(i.upd||0)){Object.assign(i,n);upd++}
+    }
+    save();render();toast(`Impor berhasil: ${add} baru, ${upd} diperbarui`);return true;
+  }catch(e){toast('File/teks bukan backup agenda yang valid');return false}
+}
+$('imp').onclick=()=>$('file').click();
+$('file').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{importText(await f.text())}catch(err){toast('Gagal membaca file')}
+  e.target.value='';
+};
+$('doPaste').onclick=()=>{if(importText($('paste').value))$('paste').value=''};
+
+/* GitHub */
+const GK='agenda-gh';
+try{const g=JSON.parse(localStorage.getItem(GK))||{};$('ghRepo').value=g.repo||'';$('ghPath').value=g.path||'agenda-backup.json';$('ghBranch').value=g.branch||'main';$('ghTok').value=g.token||''}catch(e){$('ghPath').value='agenda-backup.json';$('ghBranch').value='main'}
+function ghCfg(){
+  const c={repo:$('ghRepo').value.trim().replace(/^https?:\/\/github\.com\//,'').replace(/\/$/,''),path:($('ghPath').value.trim()||'agenda-backup.json').replace(/^\//,''),branch:$('ghBranch').value.trim()||'main',token:$('ghTok').value.trim()};
+  if(!/^[\w.-]+\/[\w.-]+$/.test(c.repo)||!c.token){$('ghStat').textContent='Isi repo (username/nama-repo) dan token dulu.';return null}
+  try{localStorage.setItem(GK,JSON.stringify(c))}catch(e){}
+  return c;
+}
+const b64=t=>btoa(unescape(encodeURIComponent(t)));
+const unb64=t=>decodeURIComponent(escape(atob(t.replace(/\s/g,''))));
+const ghUrl=c=>`https://api.github.com/repos/${c.repo}/contents/${c.path.split('/').map(encodeURIComponent).join('/')}`;
+const ghHead=c=>({Authorization:'Bearer '+c.token,Accept:'application/vnd.github+json'});
+async function ghGet(c){return fetch(ghUrl(c)+'?ref='+encodeURIComponent(c.branch),{headers:ghHead(c)})}
+$('ghPush').onclick=async()=>{
+  const c=ghCfg();if(!c)return;const st=$('ghStat');
+  if(!items.length){st.textContent='Belum ada agenda untuk dikirim.';return}
+  st.textContent='Mengirim…';
+  try{
+    const g=await ghGet(c);let sha;
+    if(g.ok)sha=(await g.json()).sha;else if(g.status!==404)throw new Error('Gagal membaca repo ('+g.status+'). Cek repo, branch, dan token.');
+    const r=await fetch(ghUrl(c),{method:'PUT',headers:ghHead(c),body:JSON.stringify({message:'Backup agenda '+new Date().toISOString(),content:b64(payload()),branch:c.branch,sha})});
+    if(!r.ok)throw new Error('Gagal menulis ('+r.status+'). Pastikan token punya izin Contents: write.');
+    st.textContent='Terkirim ke '+c.repo+'/'+c.path;toast('Backup masuk ke GitHub');
+  }catch(e){st.textContent=(e&&e.message)||'Gagal terhubung. Fitur ini hanya berjalan di versi yang di-host di luar Claude (mis. GitHub Pages).'}
+};
+$('ghPull').onclick=async()=>{
+  const c=ghCfg();if(!c)return;const st=$('ghStat');st.textContent='Mengambil…';
+  try{
+    const g=await ghGet(c);
+    if(!g.ok)throw new Error('File tidak ditemukan atau akses ditolak ('+g.status+').');
+    const j=await g.json();
+    if(importText(unb64(j.content)))st.textContent='Berhasil diambil dari GitHub.';else st.textContent='Isi file bukan backup agenda.';
+  }catch(e){st.textContent=(e&&e.message)||'Gagal terhubung.'}
+};
+
+load();render();
+(async()=>{try{dl=await claude.use('downloads')}catch(e){dl=null}})();
+</script>
+</body>
+</html>
